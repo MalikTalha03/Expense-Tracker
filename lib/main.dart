@@ -3,6 +3,7 @@ import 'package:expensetracker/screens/shell.dart';
 import 'package:expensetracker/state.dart';
 import 'package:expensetracker/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
@@ -35,6 +36,14 @@ class ExpenseMateApp extends ConsumerWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: settings.themeMode,
+      // Keeps the clock and battery readable on screens without an app bar.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
+        child: child!,
+      ),
       home: settings.onboarded ? const Shell() : const OnboardingScreen(),
     );
   }
