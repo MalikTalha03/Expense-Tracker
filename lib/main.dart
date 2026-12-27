@@ -23,7 +23,7 @@ void main() {
             backgroundColor: kDarkColorScheme.onPrimaryContainer,
             foregroundColor: kDarkColorScheme.primaryContainer,
           ),
-          cardTheme: const CardTheme().copyWith(
+          cardTheme: const CardThemeData().copyWith(
             color: kDarkColorScheme.secondaryContainer,
             margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
           ),
@@ -46,7 +46,7 @@ void main() {
             backgroundColor: kColorScheme.onPrimaryContainer,
             foregroundColor: kColorScheme.primaryContainer,
           ),
-          cardTheme: const CardTheme().copyWith(
+          cardTheme: const CardThemeData().copyWith(
             color: kColorScheme.secondaryContainer,
             margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
           ),
