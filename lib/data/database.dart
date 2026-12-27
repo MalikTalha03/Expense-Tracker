@@ -1,3 +1,4 @@
+import 'package:expensetracker/backup/snapshot.dart';
 import 'package:expensetracker/models/models.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -54,16 +55,30 @@ class AppDatabase {
   AppDatabase._(this._db);
   final Database _db;
 
+  static Future<String> _dbPath(DatabaseFactory f) async =>
+      p.join(await f.getDatabasesPath(), 'expensemate.db');
+
+  /// Beside the database; res/xml names this file, so keep them in step.
+  static Future<String> sessionPath() async =>
+      p.join(await databaseFactory.getDatabasesPath(), 'backup_session.json');
+
+  /// A separate connection for the background job.
+  static Future<AppDatabase> openReadOnly() async => AppDatabase._(
+      await openReadOnlyDatabase(await _dbPath(databaseFactory),
+          singleInstance: false));
+
   static Future<AppDatabase> open({
     DatabaseFactory? factory,
     String? path,
+    bool singleInstance = true,
   }) async {
     final f = factory ?? databaseFactory;
-    final dbPath = path ?? p.join(await f.getDatabasesPath(), 'expensemate.db');
+    final dbPath = path ?? await _dbPath(f);
     final db = await f.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
         version: _migrations.length,
+        singleInstance: singleInstance,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) => _migrate(db, 0, version),
         onUpgrade: _migrate,
@@ -109,6 +124,43 @@ class AppDatabase {
           where: 'id = ?', whereArgs: [category.id]);
     }
   }
+
+  /// Swaps everything for [snapshot]. All or nothing.
+  Future<void> replaceAll(Snapshot snapshot) => _db.transaction((txn) async {
+        await txn.delete('transactions');
+        await txn.delete('categories');
+        final batch = txn.batch();
+        for (final c in snapshot.categories) {
+          batch.insert('categories', c.toMap());
+        }
+        // Oldest first, so that rowids keep the order within a day.
+        for (final t in snapshot.transactions.reversed) {
+          batch.insert('transactions', t.toMap());
+        }
+        await batch.commit(noResult: true);
+      });
+
+  /// Adds the transactions this phone doesn't have. Category IDs differ
+  /// between phones, so categories are matched by type and name.
+  Future<void> merge(Snapshot snapshot) => _db.transaction((txn) async {
+        String key(Category c) => '${c.type.name} ${c.name.trim().toLowerCase()}';
+        final ids = {
+          for (final row in await txn.query('categories', orderBy: 'archived DESC'))
+            key(Category.fromMap(row)): row['id'] as int
+        };
+        final localId = <int, int>{};
+        for (final c in snapshot.categories) {
+          localId[c.id!] = ids[key(c)] ??=
+              await txn.insert('categories', c.toMap()..remove('id'));
+        }
+        final batch = txn.batch();
+        for (final t in snapshot.transactions.reversed) {
+          batch.insert(
+              'transactions', {...t.toMap(), 'category_id': localId[t.categoryId]},
+              conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+        await batch.commit(noResult: true);
+      });
 
   /// Deletes an unused category, or archives it when transactions use it so
   /// that history is never lost. Returns true if it was fully deleted.

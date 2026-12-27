@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:expensetracker/data/database.dart';
 import 'package:expensetracker/main.dart';
 import 'package:expensetracker/state.dart';
@@ -39,7 +41,8 @@ void main() {
         db,
         await SharedPreferences.getInstance(),
         await db.transactions(),
-        await db.categories())))!;
+        await db.categories(),
+        '${Directory.systemTemp.path}/expensemate-no-session.json')))!;
     await tester.pumpWidget(ProviderScope(
       key: UniqueKey(),
       overrides: [appDataProvider.overrideWithValue(data)],

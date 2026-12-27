@@ -1,4 +1,6 @@
+import 'package:expensetracker/backup/state.dart';
 import 'package:expensetracker/models/summary.dart';
+import 'package:expensetracker/screens/backup.dart';
 import 'package:expensetracker/screens/budgets.dart';
 import 'package:expensetracker/state.dart';
 import 'package:expensetracker/widgets/common.dart';
@@ -22,6 +24,8 @@ class HomeScreen extends ConsumerWidget {
     final budget = settings.monthlyBudget;
     final overBudget = ref.watch(categoriesProvider).where((c) =>
         c.budgetMinor != null && (month.byCategory[c.id] ?? 0) > c.budgetMinor!);
+
+    final backupWarning = ref.watch(backupProvider).warning(now);
 
     Widget figure(IconData icon, String label, int minor) => Expanded(
           child: Row(
@@ -56,6 +60,17 @@ class HomeScreen extends ConsumerWidget {
             style: theme.textTheme.titleMedium
                 ?.copyWith(color: scheme.onSurfaceVariant)),
         const SizedBox(height: 12),
+        if (backupWarning != null)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(Icons.cloud_off_rounded, color: scheme.error),
+              title: Text(backupWarning),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BackupScreen())),
+            ),
+          ),
         Card(
           color: scheme.primaryContainer,
           child: Padding(

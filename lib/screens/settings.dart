@@ -1,4 +1,6 @@
+import 'package:expensetracker/backup/state.dart';
 import 'package:expensetracker/models/money.dart';
+import 'package:expensetracker/screens/backup.dart';
 import 'package:expensetracker/screens/budgets.dart';
 import 'package:expensetracker/screens/categories.dart';
 import 'package:expensetracker/state.dart';
@@ -35,6 +37,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final backup = ref.watch(backupProvider);
     void open(Widget screen) => Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => screen));
 
@@ -48,6 +51,15 @@ class SettingsScreen extends ConsumerWidget {
                   .textTheme
                   .headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        ListTile(
+          leading: const Icon(Icons.cloud_upload_outlined),
+          title: const Text('Backup'),
+          subtitle: Text(backup.warning(DateTime.now()) ??
+              (backup.session == null
+                  ? 'Off. Sign in to keep a safe copy of your data.'
+                  : 'On, ${backup.session!.email}')),
+          onTap: () => open(const BackupScreen()),
         ),
         ListTile(
           leading: const Icon(Icons.payments_outlined),
@@ -88,11 +100,15 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const ListTile(
-          leading: Icon(Icons.lock_outline_rounded),
-          title: Text('Your data stays on this phone'),
-          subtitle: Text('No account needed. ExpenseMate never uploads your '
-              'transactions.'),
+        ListTile(
+          leading: const Icon(Icons.lock_outline_rounded),
+          title: const Text('Privacy'),
+          subtitle: Text(backup.session == null
+              ? 'No account needed. ExpenseMate only uploads your data if you '
+                  'turn on backup.'
+              : 'Your data is on this phone and in your private backup. '
+                  'It is never sold or shared.'),
+          onTap: () => openPrivacyPolicy(context),
         ),
       ],
     );

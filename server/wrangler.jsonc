@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "expensemate-backup",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Public by design: it identifies the app to Google and is not a secret.
+  "vars": { "GOOGLE_CLIENT_ID": "874498791041-fuc9qkdi9ik56n33ljefkhor4274a496.apps.googleusercontent.com" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "expensemate-backup", "database_id": "3aaf1c1e-c78a-4532-8add-62c021138084" }
+  ],
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

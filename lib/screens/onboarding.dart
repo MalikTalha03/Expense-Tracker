@@ -55,7 +55,7 @@ class OnboardingScreen extends ConsumerWidget {
                   point(Icons.savings_rounded,
                       'Set budgets and see what is left'),
                   point(Icons.lock_rounded,
-                      'Private: your data stays on this phone'),
+                      'Private: nothing is uploaded unless you turn on backup'),
                   const SizedBox(height: 24),
                   Card(
                     child: ListTile(

@@ -1,0 +1,16 @@
+{
+  "name": "expensemate-backup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "migrate": "wrangler d1 migrations apply expensemate-backup --remote",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

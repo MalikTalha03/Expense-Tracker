@@ -8,12 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Everything read from disk before the first frame, so that screens never
 /// need loading states.
 class AppData {
-  const AppData(this.db, this.prefs, this.transactions, this.categories);
+  const AppData(this.db, this.prefs, this.transactions, this.categories,
+      this.sessionPath);
 
   final AppDatabase db;
   final SharedPreferences prefs;
   final List<Tx> transactions;
   final List<Category> categories;
+  final String sessionPath;
 
   static Future<AppData> load() async {
     final db = await AppDatabase.open();
@@ -22,6 +24,7 @@ class AppData {
       await SharedPreferences.getInstance(),
       await db.transactions(),
       await db.categories(),
+      await AppDatabase.sessionPath(),
     );
   }
 }
@@ -36,9 +39,11 @@ class TransactionsNotifier extends Notifier<List<Tx>> {
   @override
   List<Tx> build() => ref.read(appDataProvider).transactions;
 
+  Future<void> reload() async => state = await _db.transactions();
+
   Future<void> save(Tx tx) async {
     await _db.saveTransaction(tx);
-    state = await _db.transactions();
+    await reload();
   }
 
   /// Leaves the list at once, as a swiped-away row must, and comes back if
@@ -67,15 +72,17 @@ class CategoriesNotifier extends Notifier<List<Category>> {
   @override
   List<Category> build() => ref.read(appDataProvider).categories;
 
+  Future<void> reload() async => state = await _db.categories();
+
   Future<void> save(Category category) async {
     await _db.saveCategory(category);
-    state = await _db.categories();
+    await reload();
   }
 
   /// Returns true when deleted, false when archived because it is in use.
   Future<bool> remove(Category category) async {
     final deleted = await _db.removeCategory(category.id!);
-    state = await _db.categories();
+    await reload();
     return deleted;
   }
 }
@@ -136,6 +143,23 @@ class SettingsNotifier extends Notifier<Settings> {
     }
     state = _read();
   }
+
+  static const _askAgainAfter = Duration(days: 7);
+
+  /// Whether to invite the user to turn on backup. A date further away than
+  /// we ever set means the clock was changed, so it is ignored.
+  bool shouldInvite(DateTime now) {
+    if (_prefs.getBool('backup_invite_never') ?? false) return false;
+    final at = _prefs.getInt('backup_invite_after');
+    if (at == null) return true;
+    final wait = DateTime.fromMillisecondsSinceEpoch(at).difference(now);
+    return wait <= Duration.zero || wait > _askAgainAfter;
+  }
+
+  Future<void> postponeInvite(DateTime now) => _prefs.setInt(
+      'backup_invite_after', now.add(_askAgainAfter).millisecondsSinceEpoch);
+
+  Future<void> stopInvites() => _prefs.setBool('backup_invite_never', true);
 
   Future<void> finishOnboarding() async {
     await _prefs.setBool('onboarded', true);

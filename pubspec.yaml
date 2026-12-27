@@ -3,20 +3,27 @@ description: "ExpenseMate: a private, simple expense and budget tracker."
 publish_to: 'none'
 
 # The number after + is the Play Store versionCode: raise it for every upload.
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: '>=3.8.0 <4.0.0'
 
 dependencies:
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.2
+  google_sign_in: 7.2.0
+  http: ^1.7.0
   intl: ^0.20.2
   path: ^1.9.1
   shared_preferences: ^2.5.3
   sqflite: ^2.4.2
+  url_launcher: ^6.3.2
   uuid: ^4.3.3
+  workmanager: 0.9.2
+  # 0.9.4 no longer fits the newest workmanager_apple this Flutter can use.
+  workmanager_platform_interface: 0.9.3
 
 dev_dependencies:
   flutter_test:
